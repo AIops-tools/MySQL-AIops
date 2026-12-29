@@ -40,7 +40,7 @@ Four flagship signature analyses, plus the guarded reads and writes around them:
 
 - **CLI** (`mysql-aiops ...`): `init`, `overview`, `server`, `activity`, `query`, `index`, `table`, `repl`, `analyze`, `remediate`, `secret`, `doctor`, `mcp`.
 - **MCP server** (`mysql-aiops mcp` or `mysql-aiops-mcp`): **35 tools** (26 read, 9 write), every one wrapped with the bundled `@governed_tool` harness.
-- **Encrypted credentials**: the account password lives in an encrypted store `~/.mysql-aiops/secrets.enc` (Fernet + scrypt) — **never plaintext on disk**. Unlock with a master password from `MYSQL_AIOPS_MASTER_PASSWORD` (MCP/CI) or an interactive prompt (CLI).
+- **Encrypted credentials**: the account password lives in an encrypted store `~/.mysql-aiops/secrets.enc` (Fernet + scrypt). Unlock with a master password from `MYSQL_AIOPS_MASTER_PASSWORD` (MCP/CI) or an interactive prompt (CLI).
 - **Reversibility**: mutating writes fetch the **real before-state first** and record a faithful inverse — `create_index`↔`drop_index`; `drop_index` captures the index definition out of `SHOW CREATE TABLE` so undo recreates it exactly; `set_global_variable` captures the prior value from `SHOW GLOBAL VARIABLES` so undo sets it back. Irreversible ops (`kill_session`, `kill_query`, `optimize_table`, `analyze_table`, `reset_query_stats`) record prior state for audit but declare no undo.
 - **Safety**: every state-changing CLI op supports `--dry-run` and requires double confirmation; every write MCP tool takes a `dry_run` preview. All identifiers that cannot be parameterised (schema/table/index/column/variable names) are validated against a strict charset and backtick-quoted; all values are bound query parameters.
 
@@ -53,10 +53,13 @@ connect it with: point it at a MySQL/MariaDB account granted only SELECT / PROCE
 REPLICATION CLIENT and no write privileges (no INSERT/UPDATE/DELETE/DDL), and the
 writes fail at the server — the place that actually owns the permission.
 
-So there is no read-only switch, no policy file, no approval gate to configure. The one
-thing the tool guarantees is that nothing is silent: **every call, over MCP and over the
-CLI alike, lands an audit row** in `~/.mysql-aiops/audit.db`, and destructive writes still
-capture their before-state and record an inverse where one exists.
+So there is no read-only switch, no policy file, no approval gate to configure.
+MCP tools and platform CLI commands use the bundled audit path at `~/.mysql-aiops/audit.db`.
+Real platform writes require a durable pending audit intent before execution;
+an unavailable audit store prevents those writes. An unfinished final update
+remains pending for explicit reconciliation. Read-audit persistence failures
+are reported by audit health and diagnostics. Supported reversible writes
+record an inverse only when the actual prior state is available.
 
 > Each tool declares a `risk_level`, carried into the audit row as a descriptive tier
 > (none/confirm/review) — so a reviewer can see at a glance that a row was a high-risk delete. It
@@ -208,3 +211,24 @@ row contention (it correctly identified the root blocker and the measured wait).
 [docs/VERIFICATION.md](docs/VERIFICATION.md) records exactly what was checked and what
 is still open. `mysql-aiops doctor` is the fastest live check (connectivity, flavor,
 performance_schema, replica role).
+
+## Sensitive credential input
+
+`mysql-aiops secret set <target>` keeps the existing hidden terminal prompt.
+For automation, provide the credential through redirected standard input:
+
+```bash
+mysql-aiops secret set primary --stdin < /protected/path/credential.txt
+```
+
+Inject `MYSQL_AIOPS_MASTER_PASSWORD` through your existing runtime secret mechanism when
+running noninteractively; stdin carries the target credential, not the master
+password. Input is bounded to 65,536 characters and removes exactly one final
+LF or CRLF, preserving all other whitespace. Protect and manage any source
+file separately. Python text-stream decoding can normalize source line endings.
+`--value` remains compatible but warns on stderr because a
+command-line value can appear in shell history or process listings.
+
+The store encrypts `secrets.enc`; this does not erase legacy `.env`/`.env.migrated`,
+client-configuration files, backups, or other plaintext copies. Review and
+remove those copies under your own retention procedure after verification.

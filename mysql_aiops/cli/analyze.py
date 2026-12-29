@@ -18,7 +18,7 @@ analyze_app = typer.Typer(
 
 @analyze_app.command("slow-query")
 @cli_errors
-@audited
+@audited(sensitive_params=["explain_sql"])
 def analyze_slow_query(
     explain_sql: Annotated[str | None, typer.Option("--explain", help="SQL to EXPLAIN")] = None,
     target: TargetOption = None,

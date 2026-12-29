@@ -164,7 +164,7 @@ def analyze_table(table: str, dry_run: bool = False, target: Optional[str] = Non
 
 
 @mcp.tool()
-@governed_tool(risk_level="medium", undo=_create_index_undo)
+@governed_tool(risk_level="medium", undo=_create_index_undo, sensitive_params=["definition"])
 @tool_errors("dict")
 def create_index(
     table: Optional[str] = None,
@@ -238,7 +238,7 @@ def drop_index(
 
 
 @mcp.tool()
-@governed_tool(risk_level="medium", undo=_set_global_variable_undo)
+@governed_tool(risk_level="medium", undo=_set_global_variable_undo, sensitive_params=["value"])
 @tool_errors("dict")
 def set_global_variable(
     name: str,

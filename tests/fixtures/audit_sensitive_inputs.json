@@ -1,0 +1,94 @@
+{
+  "mcp": [
+    {
+      "module": "queries",
+      "function": "explain_query",
+      "operation": "explain_query",
+      "field": "sql",
+      "kwargs": {
+        "sql": "SELECT '__PRIVATE_INPUT__' AS value"
+      },
+      "guards": []
+    },
+    {
+      "module": "analysis",
+      "function": "slow_query_rca",
+      "operation": "slow_query_rca",
+      "field": "statements",
+      "kwargs": {
+        "statements": [
+          {
+            "query": "SELECT '__PRIVATE_INPUT__' AS value"
+          }
+        ]
+      },
+      "guards": []
+    },
+    {
+      "module": "analysis",
+      "function": "slow_query_rca",
+      "operation": "explain_query",
+      "field": "explain_sql",
+      "kwargs": {
+        "statements": [
+          {
+            "query": "SELECT '__PRIVATE_INPUT__' AS value"
+          }
+        ],
+        "explain_sql": "SELECT '__PRIVATE_INPUT__' AS value"
+      },
+      "guards": [],
+      "operation_owner": "query_ops",
+      "raises": true,
+      "outcomes": [
+        "error"
+      ]
+    },
+    {
+      "module": "remediation",
+      "function": "create_index",
+      "operation": "create_index_from_definition",
+      "field": "definition",
+      "kwargs": {
+        "definition": "CREATE INDEX sample_idx ON sample ((lower('__PRIVATE_INPUT__')))"
+      },
+      "guards": []
+    },
+    {
+      "module": "remediation",
+      "function": "set_global_variable",
+      "operation": "set_global_variable",
+      "field": "value",
+      "kwargs": {
+        "name": "init_connect",
+        "value": "__PRIVATE_INPUT__"
+      },
+      "guards": [
+        "guard_set_global_variable"
+      ]
+    }
+  ],
+  "cli": [
+    {
+      "module": "query",
+      "function": "query_explain",
+      "field": "sql",
+      "kwargs": {
+        "sql": "SELECT '__PRIVATE_INPUT__' AS value"
+      },
+      "ops_module": "queries",
+      "operation": "explain_query"
+    },
+    {
+      "module": "analyze",
+      "function": "analyze_slow_query",
+      "field": "explain_sql",
+      "kwargs": {
+        "explain_sql": "SELECT '__PRIVATE_INPUT__' AS value"
+      },
+      "ops_module": "queries",
+      "operation": "explain_query",
+      "rca": true
+    }
+  ]
+}

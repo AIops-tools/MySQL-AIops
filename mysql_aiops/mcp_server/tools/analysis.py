@@ -12,7 +12,7 @@ from mysql_aiops.ops import tables as table_ops
 
 
 @mcp.tool()
-@governed_tool(risk_level="low")
+@governed_tool(risk_level="low", sensitive_params=["statements", "explain_sql"])
 @tool_errors("dict")
 def slow_query_rca(
     statements: Optional[list[dict[str, Any]]] = None,

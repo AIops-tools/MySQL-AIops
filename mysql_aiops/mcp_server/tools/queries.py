@@ -32,7 +32,7 @@ def top_queries(
 
 
 @mcp.tool()
-@governed_tool(risk_level="low")
+@governed_tool(risk_level="low", sensitive_params=["sql"])
 @tool_errors("dict")
 def explain_query(sql: str, target: Optional[str] = None) -> dict:
     """[READ] Return the JSON execution plan for ``sql`` (EXPLAIN FORMAT=JSON).
